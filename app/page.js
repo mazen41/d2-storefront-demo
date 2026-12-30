@@ -22,6 +22,8 @@ function seed(){
  return{products,orders,notify,cart:[],promos:[{code:"WELCOME10",type:"pct",value:10,min:500,expiry:"2027-12-31",cap:100,used:12},{code:"ANAQA100",type:"fixed",value:100,min:1500,expiry:"2027-06-30",cap:50,used:4},{code:"OLD2025",type:"pct",value:25,min:0,expiry:"2025-12-31",cap:100,used:88}],
  shipping:GOV.map(g=>({ar:g[0],en:g[1],fee:g[2]})),settings:{usd:50,free:2500},activity:[{t:"Seed loaded — fictional demo data",d:"2026-12-30"}],notifications:[{t:"9 notify-me requests waiting",d:"2026-12-30"}]};
 }
+const PAL=[[152,28],[348,30],[36,36],[212,22],[16,38],[282,18],[84,22],[26,32]];
+const artBg=(p,dark)=>{const c=PAL[Math.abs(p.id??p.hue)%8];return{background:`linear-gradient(165deg,hsl(${c[0]} ${c[1]}% ${dark?19:25}%),hsl(${(c[0]+36)%360} ${c[1]+4}% ${dark?36:47}%) 80%)`}};
 const T={ar:{home:"الرئيسية",shop:"المتجر",track:"تتبع طلبك",admin:"الإدارة",cart:"السلة",demo:"بيانات تجريبية — متجر خيالي للعرض فقط",hero:"أناقة تُطلب في دقيقة، بدون رسائل",herop:"أسعار واضحة، مقاسات وألوان، ومخزون كل فرع ظاهر قبل ما تطلب. الدفع عند الاستلام أو عربون، واستلام من الفرع أو توصيل للمحافظات.",shopnow:"تصفح المتجر",best:"الأكثر مبيعاً",sale:"تخفيضات",search:"ابحث بالاسم أو الكود",all:"الكل",add:"أضف للسلة",notify:"بلغني عند التوفر",soldout:"نفدت",last:"آخر قطعة",available:"متوفر",checkout:"إتمام الطلب",total:"الإجمالي",egp:"ج.م",size:"المقاس",color:"اللون",branch:"الفرع",related:"منتجات مشابهة",guide:"دليل المقاسات"},
 en:{home:"Home",shop:"Shop",track:"Track order",admin:"Admin",cart:"Cart",demo:"Demo data — fictional store for presentation only",hero:"Elegance ordered in a minute, no DMs",herop:"Clear prices, sizes and colours, and per-branch stock shown before you order. Cash on delivery or deposit, pickup or governorate delivery.",shopnow:"Shop now",best:"Best sellers",sale:"Sale",search:"Search name or SKU",all:"All",add:"Add to cart",notify:"Notify me",soldout:"Sold out",last:"Last piece",available:"Available",checkout:"Checkout",total:"Total",egp:"EGP",size:"Size",color:"Colour",branch:"Branch",related:"Related products",guide:"Size guide"}};
 export default function Page(){
@@ -46,7 +48,7 @@ export default function Page(){
    setMsg(L("تمت الإضافة للسلة","Added to cart"));}
  function stockLabel(v){const s=v.stock.nasr+v.stock.alex;if(s===0)return <span className="badge">{t.soldout}</span>;if(s===1)return <span className="badge amber">{t.last}</span>;return <span className="badge green">{t.available} ({s})</span>}
  function Card({p}){const tot=p.variants.reduce((a,v)=>a+v.stock.nasr+v.stock.alex,0);return <div className="card">
-   <div className="visual" style={{background:`linear-gradient(135deg,hsl(${p.hue} 45% 32%),hsl(${(p.hue+50)%360} 55% 55%))`}}><i>{p.cat==="shoes"?"◣":p.cat==="silver"?"◎":p.cat==="acc"?"◆":"▦"}</i><span>{L("صورة تجريبية","Demo imagery")}</span></div>
+   <div className="visual" style={artBg(p)}><span className="v-cat">{p.cat}</span><i>{p.en.charAt(0)}</i><span>{L("صورة تجريبية","Demo imagery")}</span></div>
    <div className="pad"><div className="row between"><b>{L(p.ar,p.en)}</b>{p.sale?<span className="badge">{t.sale}</span>:null}</div>
    <div className="muted">{p.sku} · {tot>0?t.available+" ("+tot+")":t.soldout}</div>
    <div className="price">{money(p.sale||p.price)}{p.sale?<span className="old">{money(p.price)}</span>:null}</div>
@@ -85,19 +87,71 @@ export default function Page(){
   {cartCount>0&&view!=="checkout"&&view!=="cart"&&<div className="stickybar"><span>{t.cart}: {cartCount} · {money(cartSub)}</span><button onClick={()=>setView("cart")}>{t.checkout}</button></div>}
  </div>
 }
-function Home({db,t,L,Card,setView,setCat}){return <section>
- <div className="hero"><h1>{t.hero}</h1><p>{t.herop}</p><button className="btn" onClick={()=>setView("shop")}>{t.shopnow}</button></div>
- <div className="row">{CATS.map(c=><button key={c[0]} className="chip" onClick={()=>{setCat(c[0]);setView("shop")}}>{L(c[1],c[2])}</button>)}</div>
- <h2>{t.best}</h2><div className="grid">{db.products.slice(0,8).map(p=><Card key={p.id} p={p}/>)}</div>
- <h2>{t.sale}</h2><div className="grid">{db.products.filter(p=>p.sale).map(p=><Card key={p.id} p={p}/>)}</div>
- <div className="panel"><h3>{L("فروعنا التجريبية","Demo branches")}</h3><p className="muted">{L("مدينة نصر — يومياً 11ص–11م · الإسكندرية — يومياً 11ص–11م (بيانات خيالية)","Nasr City & Alexandria, daily 11am–11pm (fictional)")}</p>
+function Home({db,t,L,Card,setView,setCat}){
+ const art=(p,dark)=>artBg(p,dark);
+ const mq=[L("تشكيلة الموسم","New season edit"),L("شحن مجاني فوق ٢٥٠٠ ج.م","Free shipping over 2,500 EGP"),L("الدفع عند الاستلام","Cash on delivery"),L("استبدال خلال ١٤ يوم","14-day exchange"),L("مخزون كل فرع ظاهر","Per-branch stock, live")];
+ const looks=db.products.slice(8,16);
+ return <section>
+ <div className="hero">
+  <div className="hero-copy">
+   <div className="hero-eyebrow">{L("دار الأناقة — تشكيلة تجريبية","Dar Al-Anaqa — Demo Collection")}</div>
+   <h1>{t.hero}</h1><p>{t.herop}</p>
+   <div className="hero-cta"><button className="btn" onClick={()=>setView("shop")}>{t.shopnow}</button>
+   <button className="btn ghost" style={{borderColor:"#d9c08a",color:"#f3ecdb"}} onClick={()=>setView("track")}>{t.track}</button></div>
+   <div className="hero-stats">
+    <div><b>{db.products.length}</b><span>{L("قطعة في الكتالوج","pieces in catalogue")}</span></div>
+    <div><b>2</b><span>{L("فرع — نصر والإسكندرية","branches, live stock")}</span></div>
+    <div><b>10</b><span>{L("محافظات توصيل","governorates served")}</span></div>
+   </div>
+  </div>
+  <div className="hero-art" aria-hidden="true">
+   <div className="arch arch-a" style={art(db.products[0])}><i style={{fontSize:120}}>{db.products[0].en.charAt(0)}</i><small>{L("صورة تجريبية","Demo imagery")}</small></div>
+   <div className="arch arch-b" style={art(db.products[22],true)}><i style={{fontSize:84}}>{db.products[22].en.charAt(0)}</i><small>{L("فضة","Silver")}</small></div>
+   <div className="arch arch-c" style={art(db.products[13])}><i style={{fontSize:56}}>{db.products[13].en.charAt(0)}</i></div>
+  </div>
+ </div>
+ <div className="marquee"><div className="marquee-track">{[0,1].map(k=><span key={k}>{mq.map((m,i)=><span key={i}>{m}<em>✦</em></span>)}</span>)}</div></div>
+
+ <div className="sec-head"><div><div className="sec-kicker">{L("المجموعات","Collections")}</div><h2>{L("تسوق حسب المجموعة","Shop the collections")}</h2></div>
+ <button className="sec-link" onClick={()=>{setCat("all");setView("shop")}}>{L("كل القطع ←","All pieces →")}</button></div>
+ <div className="collections">{CATS.map((c,i)=>{const p=db.products.find(x=>x.cat===c[0])||db.products[i];
+  return <button key={c[0]} className="collection" onClick={()=>{setCat(c[0]);setView("shop")}}>
+   <span className="c-art" style={art(p,i%2===0)}/><span className="c-label"><span>{L("مجموعة","Collection")} 0{i+1}</span><b>{L(c[1],c[2])}</b></span></button>})}</div>
+
+ <div className="sec-head"><div><div className="sec-kicker">{L("الأكثر طلباً","Most wanted")}</div><h2>{t.best}</h2></div>
+ <button className="sec-link" onClick={()=>setView("shop")}>{L("تصفح الكل ←","View all →")}</button></div>
+ <div className="grid">{db.products.slice(0,8).map(p=><Card key={p.id} p={p}/>)}</div>
+
+ <div className="banner">
+  <div><div className="sec-kicker" style={{color:"#d9c08a"}}>{L("تخفيضات الموسم","Season sale")}</div>
+  <h2>{L("قطع مختارة بأسعار أقل — والمخزون ظاهر قبل ما تطلب","Selected pieces, lower prices — stock shown before you order")}</h2>
+  <p>{L("كل قطعة في التخفيضات بسعرها قبل وبعد، ومقاساتها المتوفرة في كل فرع. بيانات تجريبية للعرض.","Every sale piece shows before/after price and live sizes per branch. Demo data.")}</p>
+  <button className="btn" onClick={()=>setView("shop")}>{L("شوف التخفيضات","Shop the sale")}</button></div>
+  <div className="b-side"><div className="b-pct">−30%</div><span>{L("حتى — تجريبي","up to · demo")}</span></div>
+ </div>
+
+ <div className="sec-head"><div><div className="sec-kicker">{L("إطلالات","Lookbook")}</div><h2>{L("من الكتالوج","From the catalogue")}</h2></div></div>
+ <div className="lookbook">{looks.map(p=><button key={p.id} className="look" onClick={()=>setView("shop")}>
+  <span className="c-art" style={art(p)}/><span className="c-label"><b>{L(p.ar,p.en)}</b><span>{p.sku} · {L("صورة تجريبية","Demo imagery")}</span></span></button>)}</div>
+
+ <div className="sec-head"><div><div className="sec-kicker">{L("عروض","Offers")}</div><h2>{t.sale}</h2></div></div>
+ <div className="grid">{db.products.filter(p=>p.sale).map(p=><Card key={p.id} p={p}/>)}</div>
+
+ <div className="trust">
+  <div><span className="t-ico">I.</span><b>{L("مخزون حقيقي لكل فرع","Live branch stock")}</b><p>{L("المقاس واللون المتوفر في مدينة نصر والإسكندرية ظاهر قبل الطلب — بدون رسائل تأكيد.","Size and colour availability per branch, shown before you order — no confirmation DMs.")}</p></div>
+  <div><span className="t-ico">II.</span><b>{L("دفع مرن","Flexible payment")}</b><p>{L("كاش عند الاستلام، عربون، أو كارت — واستلام من الفرع أو توصيل لعشر محافظات.","Cash on delivery, deposit, or card — pickup in store or delivery to 10 governorates.")}</p></div>
+  <div><span className="t-ico">III.</span><b>{L("تتبع برقم الطلب","Track by order number")}</b><p>{L("حالة طلبك من التأكيد للتسليم برقم الطلب ورقم موبايلك في أي وقت.","From confirmation to delivery, tracked with your order number and phone.")}</p></div>
+  <div><span className="t-ico">IV.</span><b>{L("استبدال ١٤ يوم","14-day exchange")}</b><p>{L("سياسة تجريبية للعرض — في النسخة الحقيقية تتظبط على سياسة متجرك.","Demo policy — in the real build it matches your store policy.")}</p></div>
+ </div>
+
+ <div className="panel" style={{marginTop:26}}><h3>{L("فروعنا التجريبية","Demo branches")}</h3><p className="muted">{L("مدينة نصر — يومياً 11ص–11م · الإسكندرية — يومياً 11ص–11م (بيانات خيالية)","Nasr City & Alexandria, daily 11am–11pm (fictional)")}</p>
  <p className="muted">{L("توصيل 10 محافظات من 45 ج.م · شحن مجاني فوق 2,500 ج.م · استبدال خلال 14 يوم (سياسة تجريبية)","Delivery to 10 governorates from 45 EGP · free over 2,500 EGP · 14-day exchange (demo policy)")}</p></div>
 </section>}
 function Product({p,db,t,L,money,sel,setSel,addCart,upd,setMsg,stockLabel,Card}){
  const[qty,setQty]=useState(1);const[phone,setPhone]=useState("");const[custom,setCustom]=useState("");
  const v=sel||p.variants[0];const total=v.stock.nasr+v.stock.alex;
  const sizes=[...new Set(p.variants.map(x=>x.size))];const colors=[...new Map(p.variants.map(x=>[x.color,x])).values()];
- return <section><div className="two"><div className="visual" style={{height:380,borderRadius:20,background:`linear-gradient(135deg,hsl(${p.hue} 45% 30%),hsl(${(p.hue+60)%360} 55% 55%))`}}><i>{p.cat==="silver"?"◎":"▦"}</i><span>{L("صورة تجريبية — ليست منتجاً حقيقياً","Demo imagery — not a real product")}</span></div>
+ return <section><div className="two"><div className="visual" style={artBg(p)}><span className="v-cat">{p.cat} · {p.sku}</span><i style={{fontSize:150}}>{p.en.charAt(0)}</i><span>{L("صورة تجريبية — ليست منتجاً حقيقياً","Demo imagery — not a real product")}</span></div>
  <div><h2>{L(p.ar,p.en)}</h2><p className="muted">{p.sku}</p>
  <div className="price" style={{fontSize:28}}>{money((p.sale||p.price)+(custom?custom.length*35:0))}{p.sale?<span className="old">{money(p.price)}</span>:null}</div>
  {p.custom&&<div className="panel"><b>{L("تخصيص بالاسم — موديول تجريبي","Name customizer — demo module")}</b>
